@@ -85,6 +85,8 @@ export type Project = {
   title: string;
   link: string;
   skills: string[];
+  /** One-line summary for llms.txt, markdown and JSON-LD. */
+  summary?: string;
   description?: string;
   isExpanded?: boolean;
 };

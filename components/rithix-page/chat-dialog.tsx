@@ -4,6 +4,7 @@ import { SendIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { RITHIX_QUICK_QUESTIONS } from "@/constants/rithix";
 import { USER } from "@/constants/user";
 import { cn } from "@/lib/utils";
 import { ChatMessage } from "./chat-message";
@@ -16,11 +17,7 @@ interface ChatDialogProps {
   onClose: () => void;
 }
 
-const QUICK_QUESTIONS = [
-  "What technologies do you work with?",
-  "Tell me about your recent projects",
-  "How can I contact you for work?",
-];
+const QUICK_QUESTIONS = RITHIX_QUICK_QUESTIONS.map((question) => question.text);
 
 export function ChatDialog({ isOpen, onClose }: ChatDialogProps) {
   const [input, setInput] = React.useState("");

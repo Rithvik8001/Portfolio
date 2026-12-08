@@ -1,25 +1,11 @@
 import type { MetadataRoute } from "next";
-import { USER } from "@/constants/user";
+import { absoluteUrl, PAGES } from "@/constants/page-meta";
 
+// lastModified comes from the manually maintained dates in page-meta.ts, so it
+// only changes when content does. Google ignores changefreq and priority.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: USER.website,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 1,
-    },
-    {
-      url: `${USER.website}/about`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${USER.website}/rithix`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-  ];
+  return PAGES.map((page) => ({
+    url: absoluteUrl(page.path),
+    lastModified: page.updated,
+  }));
 }

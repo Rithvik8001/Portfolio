@@ -10,10 +10,22 @@ import { Experiences } from "@/components/home-page/experiences";
 import { ProfileCover } from "@/components/home-page/header-cover/profile-cover";
 import { Projects } from "@/components/home-page/projects/projects";
 import { Brand } from "@/components/home-page/brand";
+import { JsonLd } from "@/components/seo/json-ld";
+import { PAGE } from "@/constants/page-meta";
+import { homePageGraph } from "@/lib/seo/json-ld";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: PAGE.home.path,
+    types: { "text/markdown": PAGE.home.mdPath },
+  },
+};
 
 const HomePage = () => {
   return (
     <div className="mx-auto md:max-w-3xl *:[[id]]:scroll-mt-22">
+      <JsonLd data={homePageGraph()} />
       <ProfileCover />
       <ProfileHeader />
       <SectionSeparator />

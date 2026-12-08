@@ -15,7 +15,7 @@ import AppProgressWrapper from "@/components/wrappers/app-progress-wrapper";
 import { SiteHeader } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ScrollToTop } from "@/components/ui/scroll-to-top";
-import { personSchema, websiteSchema } from "@/lib/structured-data";
+import { PAGE, SITE_URL } from "@/constants/page-meta";
 import {
   UMAMI_DOMAINS,
   UMAMI_HOST_URL,
@@ -47,29 +47,25 @@ const fontMono = FontMono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Rithvik Pallamreddy — Full Stack Engineer",
+    default: PAGE.home.title,
     template: "%s | Rithvik Pallamreddy",
   },
-  description:
-    "Rithvik Pallamreddy is a full stack engineer in Louisville, KY, building web apps with Next.js, React, and TypeScript. See his projects, experience and stack.",
-  keywords: [
-    "Rithvik Pallamreddy",
-    "Portfolio",
-    "Full Stack Engineer",
-    "Web Developer",
-    "Next.js",
-    "React",
-    "TypeScript",
-  ],
+  description: PAGE.home.description,
   authors: [
     {
       name: "Rithvik Pallamreddy",
-      url: "https://rithvikpallamreddy.com",
+      url: SITE_URL,
     },
   ],
-  metadataBase: new URL("https://rithvikpallamreddy.com"),
-  alternates: {
-    canonical: "/",
+  metadataBase: new URL(SITE_URL),
+  // Canonical URLs are set per page, so unknown routes (404s) don't claim "/".
+  // index/follow are the defaults; leaving them out lets 404s keep their noindex.
+  robots: {
+    googleBot: {
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
   openGraph: {
     title: "Rithvik Pallamreddy — Full Stack Engineer",
@@ -132,17 +128,6 @@ export default function RootLayout({
             />
           )}
         </ThemeProvider>
-        <script
-          id="structured-data"
-          type="application/ld+json"
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify([personSchema(), websiteSchema()]).replace(
-              /</g,
-              "\\u003c",
-            ),
-          }}
-        />
       </body>
     </html>
   );

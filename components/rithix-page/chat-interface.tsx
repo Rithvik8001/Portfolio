@@ -7,6 +7,7 @@ import Image from "next/image";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { RITHIX_QUICK_QUESTIONS } from "@/constants/rithix";
 import { USER } from "@/constants/user";
 import { ANALYTICS_EVENTS, track } from "@/lib/analytics";
 import {
@@ -20,11 +21,7 @@ import { useSmoothText } from "@/hooks/use-smooth-text";
 
 import { ChatMessage } from "./chat-message";
 
-const QUICK_QUESTIONS = [
-  { id: "technologies", text: "What technologies do you work with?" },
-  { id: "projects", text: "Tell me about your recent projects" },
-  { id: "contact", text: "How can I contact you for work?" },
-];
+const QUICK_QUESTIONS = RITHIX_QUICK_QUESTIONS;
 
 function countUserTurns(messages: { role: string }[]): number {
   return messages.filter((message) => message.role === "user").length;

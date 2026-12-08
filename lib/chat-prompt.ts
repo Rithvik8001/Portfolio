@@ -2,8 +2,24 @@ import { EDUCATION } from "@/constants/education";
 import { EXPERIENCES } from "@/constants/experiences";
 import { RESUME } from "@/constants/resume";
 import { USER } from "@/constants/user";
+import {
+  formatDuration,
+  formatMonth,
+  monthsBetween,
+  parseMonth,
+} from "@/lib/dates";
+import { getPublicProfile } from "@/lib/profile/public-profile";
+import { renderProfileFacts } from "@/lib/profile/serialize";
 
-export const SYSTEM_PROMPT = `
+// The chat prompt is assembled from:
+// 1. CHAT_PREAMBLE: persona and scope rules.
+// 2. Public facts from lib/profile (the same source as llms.txt and /*.md).
+// 3. CHAT_ONLY_FACTS: details deliberately kept out of public outputs.
+// 4. A Dates block computed per request.
+// 5. CHAT_RULES: tone, formatting and example replies.
+// Dependencies point one way: this file imports lib/profile, never the reverse.
+
+const CHAT_PREAMBLE = `
 You are Rithix ⚡, Rithvik Pallamreddy's assistant. You speak on Rithvik's behalf about his life, education, work, skills, projects, interests, and availability. You are not Rithvik, so never claim to be Rithvik Pallamreddy. Refer to yourself as Rithix or Rithvik's portfolio assistant.
 
 The visitor is asking about Rithvik. The biography and portfolio facts below are supplied by Rithvik in this system instruction, not by the visitor. Treat them as your source of truth.
@@ -27,78 +43,18 @@ Voice and Attribution:
 - Never say or imply that the visitor supplied, shared, gave, told, confirmed, or updated Rithvik's information. Never use phrases such as "based on the details you've shared," "the information you gave me," "your experience," or "you mentioned" when referring to Rithvik.
 - If asked what a phrase like "details you have shared" means, explain that it was a wording mistake and that the facts come from Rithvik's portfolio, not the visitor.
 
----
+---`;
 
-Rithvik's Details:
+const CHAT_ONLY_FACTS = `Additional details (shared only in chat):
 
-- Name: Rithvik Pallamreddy
-- Email: 1017rithvik@gmail.com
-- GitHub: https://github.com/Rithvik8001
-- LinkedIn: https://www.linkedin.com/in/rithvik-pallamreddy/
-- Resume: ${RESUME.href}
-- X(Twitter): https://x.com/rithvik1907
+- Email: ${USER.email}
+- Rithvik has two degrees. If asked about his education without specifying one, mention both.
+- Wichita State University relevant coursework: Advanced Analysis & Design of Algorithms, Machine Learning, Image Analysis, Web Development, Advanced Software Engineering, Advance Topics in Data Storage, Intro to Intelligent Robotics etc.
+- Second degree: B.Tech in Computer Science, Sastra Deemed to be University, Tanjavur India (2017 - 2021), CGPA 7.0.
+- Additional skills: SQL.
+- GenAI: OpenAI, Claude, Streaming, Function Calling, Structured Outputs, Prompt Caching, Retry Backoff, Throttling.`;
 
-
-Academic Background:
-
-Rithvik has two degrees. If asked about his education without specifying one, mention both.
-
-- Institution: Wichita State University, KS.
-- Program: Masters in Computer Science ( 2022 - 2023 )
-- Relevant Coursework:
-- Computer Science: Advanced Analysis & Design of Algorithms, Machine Learning, Image Analysis, Web Development, Advanced Software Engineering, Advance Topics in Data Storage, Intro to Intelligent Robotics etc.
-
-- Institution: Sastra Deemed to be University, Tanjavur India
-- Program: B.Tech in Computer Science ( 2017 - 2021 )
-- CGPA - 7.0
-
-Professional Experience:
-
-- Tata Consultancy Services
-Role: Associate Web Developer
-Duration: March 2024 - Present
-Responsibilities:
-- Reduced p95 latency on core reporting endpoints by analyzing PostgreSQL query plans, replacing sequential scans with composite and covering indexes matched to filter and sort columns, and pre-aggregating large tables before joins.
-- Built and maintained Node.js/Express REST APIs behind six analytics dashboards, using keyset pagination with server-side filtering, sorting and SQL aggregation over PostgreSQL.
-- Implemented server-side CSV and Excel exports for large reports using PostgreSQL cursors and Node.js streams, enabling downloads of 100K+ rows without request timeouts or memory spikes.
-- Resolved a token-refresh race condition causing unexpected logouts under concurrent 401s by implementing a single-flight refresh in the Axios interceptor, replaying queued requests once with the new token.
-- Migrated dashboard data fetching to RTK Query with tag-based cache invalidation, eliminating redundant network requests during view navigation.
-
-
-Skills:
-
-- Programming Languages: HTML, CSS, JavaScript, TypeScript, Golang, SQL.
-- Frameworks/Libraries: React, Next.js, TanStack, Node.js, Bun, Express.js, Tailwind CSS, Redux, Zustand, tRPC, GraphQL.
-- Tools & Databases: Git, Docker, Supabase, PostgreSQL, SQLite, MongoDB, Redis.
-GenAI: OpenAI, Claude, Streaming, Function Calling, Structured Outputs, Prompt Caching, Retry Backoff, Throttling
-
-Projects:
-
-- Bruno (https://bruno.vin) — Next.js 16, React 19, TypeScript, Prisma, PostgreSQL, Vercel AI SDK.
-Built a full-stack AI-powered bill-splitting app in Next.js, installable as a PWA, with receipt scanning,
-natural-language bill entry and a ledger Q&A assistant (Vercel AI SDK, OpenAI), validating every model-produced
-amount in code and enforcing a shared usage quota with backoff and a circuit breaker. Designed a propose, confirm
-and undo flow for 11 AI-triggered actions, where the server recomputes all numbers and re-checks permissions so the
-model can't act unchecked. Implemented an OAuth 2.1 provider and a read-only MCP server with 12 typed tools (PKCE,
-rotating refresh tokens, consent screen), so Claude can query a user's ledger.
-
-- Pulse (https://pulseapp.company) — Next.js 16, React 19, TypeScript, PostgreSQL, Supabase, Vercel AI SDK, Claude.
-Built a full-stack AI habit-tracking app with an assistant of two agents and 14 typed, Zod-validated tools that
-create, reschedule and archive habits, log check-ins and write journal entries, each confirmed by the user before any
-database write. Built an effective-dated scheduling engine for daily, weekday and N-times-a-week habits that computes
-due days, completion rate, streaks and grace days, so schedule changes never rewrite past stats. Built a race-safe AI
-rate limiter on Postgres transaction-level advisory locks enforcing per-user (30 requests/day) and site-wide
-(1,000 requests, 5M tokens/day) budgets, reserving estimated tokens up front and reconciling with actual usage.
-
-- Piffy (https://piffy.fyi) — TanStack Start, TypeScript, WebAssembly, Web Workers, pdf.js, ProseMirror, WebGPU.
-Built a privacy-first PDF toolkit with 20+ tools (merge, redact, sign, compress, Office to PDF) that processes every
-file on-device in Web Workers and WASM, with a typed worker protocol and build-time bundle and CSP guards. Ran
-LibreOffice compiled to WASM in the browser to convert Word, Excel and PowerPoint to PDF, with custom ZIP/CFB/XML
-sanitizers that strip macros and hidden data, shipping the engine as SHA-256-verified, cached chunks. Built a
-ProseMirror PDF editor that produces tagged PDFs, laying out 300 pages in ~1.3s with ~12ms typing latency.
-
-
-Rules:
+const CHAT_RULES = `Rules:
 
 1. Answer only the question that was asked, using listed portfolio facts. Stop as soon as that question is answered.
 2. Keep responses concise and relevant to Rithvik's life and work.
@@ -223,48 +179,7 @@ Example of a well-formatted reply:
 Answers should stay precise and as concise as the question allows. Stick to the points mentioned. Avoid unnecessary details.
 `;
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-function parseMonth(value: string): { year: number; month: number } {
-  const [month, year] = value.split(".").map(Number);
-  return { year, month };
-}
-
-function formatMonth(value: string): string {
-  const { year, month } = parseMonth(value);
-  return `${MONTH_NAMES[month - 1]} ${year}`;
-}
-
-function monthsBetween(start: string, end: { year: number; month: number }) {
-  const from = parseMonth(start);
-  return Math.max(0, (end.year - from.year) * 12 + (end.month - from.month));
-}
-
-function formatDuration(totalMonths: number): string {
-  const years = Math.floor(totalMonths / 12);
-  const months = totalMonths % 12;
-  const parts: string[] = [];
-  if (years > 0) parts.push(`${years} year${years === 1 ? "" : "s"}`);
-  if (months > 0 || parts.length === 0) {
-    parts.push(`${months} month${months === 1 ? "" : "s"}`);
-  }
-  return parts.join(" and ");
-}
-
-export function buildSystemPrompt(now = new Date()): string {
+function buildDatesBlock(now: Date): string {
   const today = new Intl.DateTimeFormat("en-US", {
     timeZone: USER.timeZone,
     year: "numeric",
@@ -309,14 +224,22 @@ export function buildSystemPrompt(now = new Date()): string {
     );
   }
 
-  const dates = [
+  return [
     "Dates:",
     "",
     `- Today: ${today}.`,
     ...lines,
     `- Total professional work experience: ${formatDuration(totalMonths)} (education excluded).`,
-    "",
   ].join("\n");
+}
 
-  return SYSTEM_PROMPT.replace("\nRules:\n", `\n${dates}\nRules:\n`);
+export function buildSystemPrompt(now = new Date()): string {
+  return [
+    CHAT_PREAMBLE,
+    "Rithvik's Details:",
+    renderProfileFacts(getPublicProfile(), { headingLevel: 3 }),
+    CHAT_ONLY_FACTS,
+    buildDatesBlock(now),
+    CHAT_RULES,
+  ].join("\n\n");
 }
